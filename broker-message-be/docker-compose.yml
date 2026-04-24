@@ -1,0 +1,96 @@
+services:
+  zookeeper-retry:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: zookeeper-retry
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - parcial-unidad-1
+
+  kafka-retry:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka-retry
+    depends_on:
+      - zookeeper-retry
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper-retry:2181
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-retry:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    networks:
+      - parcial-unidad-1
+
+  kafka-ui-retry:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui-retry
+    depends_on:
+      - kafka-retry
+    ports:
+      - "8089:8080" # Accede vía http://localhost:8089
+    environment:
+      KAFKA_CLUSTERS_0_NAME: retry-cluster
+      KAFKA_CLUSTERS_0_BOOTSTRAP_SERVERS: kafka-retry:29092
+    networks:
+      - parcial-unidad-1
+
+  postgres-retry:
+    image: postgres:15
+    container_name: postgres-retry
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: retry_db
+    ports:
+      - "5433:5432"
+    networks:
+      - parcial-unidad-1
+
+  mongodb-retry:
+    image: mongo:latest
+    container_name: mongodb-retry
+    ports:
+      - "27018:27017"
+    networks:
+      - parcial-unidad-1
+
+  mailhog:
+    image: mailhog/mailhog
+    container_name: mailhog
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # HTTP UI
+    networks:
+      - parcial-unidad-1
+
+  api-gateway:
+    image: kennethreitz/httpbin
+    container_name: api-gateway
+    ports:
+      - "8080:80"
+    networks:
+      - parcial-unidad-1
+
+  broker-message-be:
+    build:
+      context: ./kafkaservice
+      dockerfile: Dockerfile
+    container_name: broker-message-be
+    depends_on:
+      - kafka-retry
+      - postgres-retry
+      - mongodb-retry
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-retry:29092
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-retry:5432/retry_db
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_DATA_MONGODB_URI: mongodb://mongodb-retry:27017/pagos_db
+    networks:
+      - parcial-unidad-1
+
+networks:
+  parcial-unidad-1:
+    external: true

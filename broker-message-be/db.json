@@ -1,0 +1,21 @@
+{
+  "retry_jobs": [
+    {
+      "id": "1776305993949",
+      "jobType": "PAYMENTS",
+      "data": {
+        "transactionId": "TXN-NODE-001"
+      },
+      "sendEmail": true,
+      "updateRetryJobs": true,
+      "maxRetries": 3,
+      "retryCount": 0,
+      "overallStatus": "SUCCESS",
+      "status": {
+        "stepA": "SUCCESS",
+        "stepB": "SUCCESS",
+        "stepC": "SUCCESS"
+      }
+    }
+  ]
+}
